@@ -190,8 +190,7 @@ html.is-dark :focus-visible {
 @media (max-width: 640px) {
   .hero-actions .btn,
   .read-row .btn,
-  .listen .btn,
-  .content-note .btn {
+  .listen .btn {
     width: 100%;
     justify-content: center;
   }
@@ -1613,8 +1612,26 @@ html.is-paused .pillars .sign-glow {
   margin-top: 8px;
   max-width: 62ch;
 }
-.content-note .btn {
-  margin-top: 16px;
+/* Skip is an exit, not a call to action: a quiet text link that still
+   offers a 44px-tall target (WCAG 2.5.8 asks for 24px) */
+.note-skip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklab, var(--muted) 45%, transparent);
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+.note-skip:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
 }
 /* The quip is the disclosure trigger: the fiction reveal is the reader's
    to open, so it is drawn as a control, not a line of text */
