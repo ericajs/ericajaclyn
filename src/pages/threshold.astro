@@ -349,6 +349,9 @@ const stars = Array.from({ length: 46 }, () => {
       </section>
 
       <section class="about wrap" id="book" aria-labelledby="about-title">
+        <div class="about-door" aria-hidden="true">
+          <Sign class="about-door-sign" />
+        </div>
         <p class="eyebrow">About the book</p>
         <h2 id="about-title">
           Every night you sleep, you enter a language you’ve forgotten how to
@@ -1294,6 +1297,70 @@ const stars = Array.from({ length: 46 }, () => {
   document
     .querySelectorAll(".praise-card")
     .forEach((el) => praiseIO.observe(el))
+
+  /* ── About the book: drawn in, a little at a time ──────────────────────
+     The title surfaces word by word, as if remembered rather than read;
+     the lede and its last phrase follow; the cards rise in turn and the
+     first one breathes once, twice, to say "start here". The large door
+     beside the title draws itself with scroll, so the reader sets its
+     pace. Copy is untouched: words are only wrapped for timing. Under
+     reduced motion CSS shows the finished state and ignores all of this. */
+  const about = document.querySelector<HTMLElement>(".about")!
+  const aboutTitle = about.querySelector<HTMLElement>("h2")!
+  if (!reduceMotion.matches) {
+    const words = aboutTitle.textContent!.trim().split(/\s+/)
+    aboutTitle.textContent = ""
+    words.forEach((w, i) => {
+      const span = document.createElement("span")
+      span.className = "w"
+      span.style.setProperty("--wi", String(i))
+      span.textContent = w
+      aboutTitle.append(span, i < words.length - 1 ? " " : "")
+    })
+    about.style.setProperty("--words", String(words.length))
+  }
+  new IntersectionObserver(
+    (entries, obs) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        about.classList.add("seen")
+        obs.disconnect()
+      }
+    },
+    { rootMargin: "0px 0px -25% 0px" }
+  ).observe(aboutTitle)
+
+  const pillarIO = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue
+        e.target.classList.add("seen")
+        pillarIO.unobserve(e.target)
+      }
+    },
+    { threshold: 0.35 }
+  )
+  about.querySelectorAll<HTMLElement>(".pillars li").forEach((li, i) => {
+    li.style.setProperty("--i", String(i))
+    pillarIO.observe(li)
+  })
+
+  let aboutFrame = 0
+  const drawDoor = () => {
+    aboutFrame = 0
+    const r = about.getBoundingClientRect()
+    const vh = innerHeight
+    // 0 as the section's top enters the viewport, 1 once the cards are up
+    about.style.setProperty(
+      "--ap",
+      clamp((vh - r.top) / (vh * 0.8 + r.height * 0.6)).toFixed(3)
+    )
+  }
+  addEventListener(
+    "scroll",
+    () => (aboutFrame ||= requestAnimationFrame(drawDoor)),
+    { passive: true }
+  )
+  drawDoor()
 
   /* ── Breathing: ~5.5 breaths a minute (5.5 s in, 5.5 s out) ─────────── */
   const BREATH_MS = 11000
