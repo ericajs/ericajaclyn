@@ -469,7 +469,21 @@ const stars = Array.from({ length: 46 }, () => {
           <p>No download, no email address. Just keep scrolling.</p>
 
           <aside class="content-note" aria-labelledby="note-title">
-            <p class="eyebrow" id="note-title">Before you read</p>
+            <p class="eyebrow" id="note-title">
+              <svg
+                class="note-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+                ><circle cx="12" cy="12" r="10" pathLength="1"></circle><path
+                  d="M12 7v6"
+                  pathLength="1"></path><path d="M12 16.5v.5" pathLength="1"
+                ></path></svg
+              >Before you read
+            </p>
             <p>
               Chapter One is a guided relaxation in the style of hypnosis. You
               stay in control the whole time. Read it sitting or lying down,
@@ -1361,6 +1375,27 @@ const stars = Array.from({ length: 46 }, () => {
     { passive: true }
   )
   drawDoor()
+
+  /* ── Content note: an alert that asks to be read ──────────────────────
+     Nothing in the note is ever hidden or delayed: the safety lines are
+     on screen from the first paint. .seen only runs the emphasis: the
+     red rule draws down, the icon draws, the box glows once, then the
+     "There is no book…" toggle calls twice until it has been opened. */
+  const note = document.querySelector<HTMLElement>(".content-note")!
+  new IntersectionObserver(
+    (entries, obs) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        note.classList.add("seen")
+        obs.disconnect()
+      }
+    },
+    { threshold: 0.6 }
+  ).observe(note)
+  note
+    .querySelector("details")!
+    .addEventListener("toggle", () => note.classList.add("opened"), {
+      once: true,
+    })
 
   /* ── Breathing: ~5.5 breaths a minute (5.5 s in, 5.5 s out) ─────────── */
   const BREATH_MS = 11000

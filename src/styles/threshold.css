@@ -1572,13 +1572,42 @@ html.is-paused .pillars .sign-glow {
   border-inline: 3px solid currentColor;
 }
 /* A publisher's content note: it sits above the form because "Begin
-   Chapter One" scrolls the reader straight past anything below it. */
+   Chapter One" scrolls the reader straight past anything below it.
+   It is an alert, so it alone swaps the page's gold accent for red
+   (#a8261d: 5.6:1 on --paper-2, 5.5:1 on the note's tinted ground). */
 .content-note {
+  --alert: #a8261d;
+  position: relative;
   margin-top: 32px;
-  padding: 20px 22px 22px;
-  border-left: 3px solid var(--accent);
+  padding: 20px 22px 22px 25px;
+  border: 1px solid color-mix(in oklab, var(--alert) 16%, transparent);
+  border-left: 0;
   border-radius: 0 10px 10px 0;
-  background: color-mix(in oklab, var(--paper) 70%, transparent);
+  background: color-mix(in oklab, var(--alert) 5%, var(--paper));
+}
+.content-note::before {
+  /* the red rule down the left edge */
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px 0;
+  width: 3px;
+  background: var(--alert);
+  transform-origin: top;
+}
+.content-note .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--alert);
+}
+.note-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.note-icon :is(circle, path) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
 }
 .content-note p:not(.eyebrow) {
   margin-top: 8px;
@@ -1587,19 +1616,26 @@ html.is-paused .pillars .sign-glow {
 .content-note .btn {
   margin-top: 16px;
 }
-/* The quip is the disclosure trigger: the fiction reveal is the reader's to open */
+/* The quip is the disclosure trigger: the fiction reveal is the reader's
+   to open, so it is drawn as a control, not a line of text */
 .note-more {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 .note-more summary {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.6em;
   min-height: 44px;
+  padding: 0 16px 0 18px;
+  border: 1px solid color-mix(in oklab, var(--alert) 38%, transparent);
+  border-radius: 999px;
   font: italic 400 1.125rem/1.3 var(--serif);
-  color: var(--accent);
+  color: var(--alert);
   cursor: pointer;
   list-style: none;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
 }
 /* A title inside italic type is set roman */
 .note-more summary cite {
@@ -1620,11 +1656,78 @@ html.is-paused .pillars .sign-glow {
   transform: rotate(90deg);
 }
 .note-more summary:hover {
+  background: color-mix(in oklab, var(--alert) 7%, transparent);
+  border-color: var(--alert);
+}
+.note-more summary:hover span {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.note-more summary:focus-visible {
+  outline-color: var(--alert);
+}
 .note-more p {
-  margin-top: 4px;
+  margin-top: 10px;
+}
+@media (max-width: 640px) {
+  /* matches the Skip button above it, per the site's ≤640px button rule */
+  .note-more summary {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+/* Emphasis only, never concealment: every word is visible throughout */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .content-note::before {
+    transform: scaleY(0);
+    transition: transform 0.9s cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  html.js .content-note.seen::before {
+    transform: none;
+  }
+  html.js .note-icon :is(circle, path) {
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.5s;
+  }
+  html.js .note-icon path {
+    transition-delay: 1.1s;
+  }
+  html.js .content-note.seen .note-icon :is(circle, path) {
+    stroke-dashoffset: 0;
+  }
+  html.js .content-note.seen {
+    animation: note-alert 2.4s ease-out 0.9s;
+  }
+  /* then the toggle calls, twice, until it has been opened */
+  html.js .content-note.seen:not(.opened) .note-more summary {
+    animation: note-call 2.2s ease-in-out 2.4s 2;
+  }
+  html.js .content-note.seen:not(.opened) .note-more summary::after {
+    animation: note-nudge 2.2s ease-in-out 2.4s 2;
+  }
+}
+@keyframes note-alert {
+  30% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--alert) 10%, transparent);
+  }
+}
+@keyframes note-call {
+  50% {
+    border-color: var(--alert);
+    background: color-mix(in oklab, var(--alert) 8%, transparent);
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--alert) 7%, transparent);
+  }
+}
+@keyframes note-nudge {
+  50% {
+    transform: translateX(4px);
+  }
+}
+html.is-paused .content-note,
+html.is-paused .note-more summary,
+html.is-paused .note-more summary::after {
+  animation-play-state: paused;
 }
 .if-skipped,
 html.is-skipped .if-read,
