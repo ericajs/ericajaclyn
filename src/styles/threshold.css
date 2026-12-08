@@ -190,8 +190,7 @@ html.is-dark :focus-visible {
 @media (max-width: 640px) {
   .hero-actions .btn,
   .read-row .btn,
-  .listen .btn,
-  .content-note .btn {
+  .listen .btn {
     width: 100%;
     justify-content: center;
   }
@@ -1090,8 +1089,17 @@ html:not(.js) .praise-card {
   --trace: 1;
 }
 
-/* ── About ────────────────────────────────────────────────── */
+/* ── About ────────────────────────────────────────────────────
+   Progressive disclosure, no new colour. The page script adds .seen to
+   the section (title in view) and to each card, sets --wi on the title's
+   words and --i on the cards, and writes --ap (0 → 1) as the section
+   scrolls through. Hidden starting states only exist with JS and
+   motion allowed, so no-JS and reduced motion get the finished page. */
 .about {
+  --ap: 0;
+  --words: 12;
+  position: relative;
+  isolation: isolate;
   padding-block: clamp(64px, 10vw, 128px);
 }
 .about h2,
@@ -1101,6 +1109,17 @@ html:not(.js) .praise-card {
   letter-spacing: -0.01em;
   margin-top: 14px;
   max-width: 22ch;
+}
+.about .eyebrow::before {
+  /* a hairline that leads the eye into the section */
+  content: "";
+  display: inline-block;
+  width: 32px;
+  height: 1px;
+  margin-right: 12px;
+  vertical-align: 0.3em;
+  background: currentColor;
+  transform-origin: left;
 }
 .about-lede {
   margin-top: 24px;
@@ -1113,13 +1132,71 @@ html:not(.js) .praise-card {
   font-style: normal;
   color: var(--ink);
 }
+.about-lede em {
+  /* the invitation gets a fine underline, drawn once */
+  background: linear-gradient(
+      color-mix(in oklab, var(--accent) 70%, transparent),
+      color-mix(in oklab, var(--accent) 70%, transparent)
+    )
+    0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px;
+}
+
+/* The door: the cover mark, drawn large in hairline beside the title.
+   Its strokes draw with scroll; light gathers behind it near the end. */
+.about-door {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .about-door {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    top: clamp(64px, 10vw, 128px);
+    right: calc(var(--gutter) + 24px);
+    width: clamp(200px, 20vw, 250px);
+    color: var(--accent);
+    pointer-events: none;
+  }
+  .about-door::before {
+    /* a pool of dusk behind the door, a hint of the night to come */
+    content: "";
+    position: absolute;
+    inset: -30% -55%;
+    z-index: -1;
+    background: radial-gradient(
+      closest-side,
+      rgb(58 47 115 / 0.07),
+      rgb(58 47 115 / 0.025) 55%,
+      transparent
+    );
+    opacity: calc(0.35 + var(--ap) * 0.65);
+  }
+  .about-door-sign {
+    width: 100%;
+    height: auto;
+    stroke-width: 0.9;
+  }
+  .about-door .sign-stroke {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    opacity: 0.55;
+  }
+  .about-door .sign-glow {
+    color: var(--gold);
+    opacity: 0.12;
+  }
+}
+
 .pillars {
+  --stagger: 160ms;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
   margin-top: 56px;
 }
 .pillars li {
+  position: relative;
   padding: 28px;
   border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
   border-radius: 14px;
@@ -1131,6 +1208,13 @@ html:not(.js) .praise-card {
   color: var(--accent);
   stroke-width: 5;
 }
+.pillar-sign .sign-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.pillar-sign .sign-glow {
+  opacity: 0;
+}
 .pillars h3 {
   margin-top: 18px;
   font: 700 1.375rem/1.2 var(--serif);
@@ -1141,8 +1225,148 @@ html:not(.js) .praise-card {
 }
 @media (max-width: 860px) {
   .pillars {
+    --stagger: 0ms; /* one column: each card rises as it arrives */
     grid-template-columns: 1fr;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Title: each word surfaces out of a soft blur, in reading order */
+  .about h2 .w {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(0.22em);
+    transition:
+      opacity 1.1s ease,
+      filter 1.4s ease,
+      transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(0.15s + var(--wi) * 85ms);
+  }
+  .about.seen h2 .w {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  html.js .about .eyebrow::before {
+    transform: scaleX(0);
+    transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  html.js .about.seen .eyebrow::before {
+    transform: none;
+  }
+
+  /* Lede follows once the title has settled; its last phrase is
+     underlined after that, as the line a reader's eye lands on */
+  html.js .about-lede {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 1.2s ease,
+      transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(0.5s + var(--words) * 85ms);
+  }
+  html.js .about.seen .about-lede {
+    opacity: 1;
+    transform: none;
+  }
+  html.js .about-lede em {
+    background-size: 0% 1px;
+    transition: background-size 1.6s cubic-bezier(0.6, 0, 0.2, 1);
+    transition-delay: calc(1.9s + var(--words) * 85ms);
+  }
+  html.js .about.seen .about-lede em {
+    background-size: 100% 1px;
+  }
+
+  /* The large door draws with scroll: arch first, then sill, eye, stem */
+  html.js .about-door .sign-stroke {
+    stroke-dashoffset: calc(1 - min(1, var(--ap) * 1.6));
+  }
+  html.js .about-door circle.sign-stroke {
+    stroke-dashoffset: calc(1 - min(1, max(0, var(--ap) * 2.2 - 0.5)));
+  }
+  html.js .about-door path.sign-stroke:nth-of-type(3) {
+    stroke-dashoffset: calc(1 - min(1, max(0, var(--ap) * 2.6 - 0.9)));
+  }
+  html.js .about-door path.sign-stroke:nth-of-type(4) {
+    stroke-dashoffset: calc(1 - min(1, max(0, var(--ap) * 2.4 - 0.6)));
+  }
+  html.js .about-door .sign-glow {
+    opacity: calc(max(0, var(--ap) - 0.6) * 0.3);
+  }
+  html.js .about-door {
+    transform: translateY(calc((0.5 - var(--ap)) * 40px));
+  }
+
+  /* Cards rise in turn; each sign draws itself as its card lands */
+  html.js .pillars li {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 1s ease,
+      transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 0.6s ease,
+      box-shadow 0.6s ease;
+    transition-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  html.js .pillars li.seen {
+    opacity: 1;
+    transform: none;
+  }
+  html.js .pillar-sign .sign-stroke {
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.6, 0, 0.2, 1);
+    transition-delay: calc(0.35s + var(--i, 0) * var(--stagger));
+  }
+  html.js .pillar-sign .sign-stroke:is(circle, path:nth-of-type(n + 3)) {
+    transition-delay: calc(0.75s + var(--i, 0) * var(--stagger));
+  }
+  html.js .pillars li.seen .pillar-sign .sign-stroke {
+    stroke-dashoffset: 0;
+  }
+
+  /* The first card breathes twice once it has landed: start here */
+  html.js .pillars li:first-child.seen {
+    animation: pillar-breathe 2.6s ease-in-out 1.5s 2;
+  }
+  html.js .pillars li:first-child.seen .pillar-sign .sign-glow {
+    animation: pillar-glow 2.6s ease-in-out 1.5s 2;
+  }
+
+  /* Hover and keyboard focus: the card lifts and its door lights */
+  .pillars li:is(:hover, :focus-within),
+  html.js .pillars li.seen:is(:hover, :focus-within) {
+    transform: translateY(-3px);
+    transition-delay: 0s;
+    border-color: color-mix(in oklab, var(--accent) 35%, transparent);
+    box-shadow: 0 18px 36px -26px rgb(58 47 115 / 0.45);
+  }
+  .pillars li .pillar-sign .sign-glow {
+    transition: opacity 0.6s ease;
+  }
+  .pillars li:is(:hover, :focus-within) .pillar-sign .sign-glow {
+    opacity: 0.22;
+  }
+}
+@keyframes pillar-breathe {
+  50% {
+    transform: translateY(-4px);
+    border-color: color-mix(in oklab, var(--accent) 38%, transparent);
+    box-shadow:
+      0 0 0 6px color-mix(in oklab, var(--accent) 6%, transparent),
+      0 22px 40px -26px rgb(58 47 115 / 0.5);
+  }
+}
+@keyframes pillar-glow {
+  50% {
+    opacity: 0.28;
+  }
+}
+html.is-paused .pillars li,
+html.is-paused .pillars .sign-glow {
+  animation-play-state: paused;
 }
 
 /* ── Pull quote ───────────────────────────────────────────── */
@@ -1347,34 +1571,88 @@ html:not(.js) .praise-card {
   border-inline: 3px solid currentColor;
 }
 /* A publisher's content note: it sits above the form because "Begin
-   Chapter One" scrolls the reader straight past anything below it. */
+   Chapter One" scrolls the reader straight past anything below it.
+   It is an alert, so it alone swaps the page's gold accent for red
+   (#a8261d: 5.6:1 on --paper-2, 5.5:1 on the note's tinted ground). */
 .content-note {
+  --alert: #a8261d;
+  position: relative;
   margin-top: 32px;
-  padding: 20px 22px 22px;
-  border-left: 3px solid var(--accent);
+  padding: 20px 22px 22px 25px;
+  border: 1px solid color-mix(in oklab, var(--alert) 16%, transparent);
+  border-left: 0;
   border-radius: 0 10px 10px 0;
-  background: color-mix(in oklab, var(--paper) 70%, transparent);
+  background: color-mix(in oklab, var(--alert) 5%, var(--paper));
+}
+.content-note::before {
+  /* the red rule down the left edge */
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px 0;
+  width: 3px;
+  background: var(--alert);
+  transform-origin: top;
+}
+.content-note .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--alert);
+}
+.note-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.note-icon :is(circle, path) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
 }
 .content-note p:not(.eyebrow) {
   margin-top: 8px;
   max-width: 62ch;
 }
-.content-note .btn {
-  margin-top: 16px;
+/* Skip is an exit, not a call to action: a quiet text link that still
+   offers a 44px-tall target (WCAG 2.5.8 asks for 24px) */
+.note-skip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklab, var(--muted) 45%, transparent);
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
 }
-/* The quip is the disclosure trigger: the fiction reveal is the reader's to open */
+.note-skip:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+/* The quip is the disclosure trigger: the fiction reveal is the reader's
+   to open, so it is drawn as a control, not a line of text */
 .note-more {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 .note-more summary {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.6em;
   min-height: 44px;
+  padding: 0 16px 0 18px;
+  border: 1px solid color-mix(in oklab, var(--alert) 38%, transparent);
+  border-radius: 999px;
   font: italic 400 1.125rem/1.3 var(--serif);
-  color: var(--accent);
+  color: var(--alert);
   cursor: pointer;
   list-style: none;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
 }
 /* A title inside italic type is set roman */
 .note-more summary cite {
@@ -1395,11 +1673,78 @@ html:not(.js) .praise-card {
   transform: rotate(90deg);
 }
 .note-more summary:hover {
+  background: color-mix(in oklab, var(--alert) 7%, transparent);
+  border-color: var(--alert);
+}
+.note-more summary:hover span {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.note-more summary:focus-visible {
+  outline-color: var(--alert);
+}
 .note-more p {
-  margin-top: 4px;
+  margin-top: 10px;
+}
+@media (max-width: 640px) {
+  /* matches the Skip button above it, per the site's ≤640px button rule */
+  .note-more summary {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+/* Emphasis only, never concealment: every word is visible throughout */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .content-note::before {
+    transform: scaleY(0);
+    transition: transform 0.9s cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  html.js .content-note.seen::before {
+    transform: none;
+  }
+  html.js .note-icon :is(circle, path) {
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.5s;
+  }
+  html.js .note-icon path {
+    transition-delay: 1.1s;
+  }
+  html.js .content-note.seen .note-icon :is(circle, path) {
+    stroke-dashoffset: 0;
+  }
+  html.js .content-note.seen {
+    animation: note-alert 2.4s ease-out 0.9s;
+  }
+  /* then the toggle calls, twice, until it has been opened */
+  html.js .content-note.seen:not(.opened) .note-more summary {
+    animation: note-call 2.2s ease-in-out 2.4s 2;
+  }
+  html.js .content-note.seen:not(.opened) .note-more summary::after {
+    animation: note-nudge 2.2s ease-in-out 2.4s 2;
+  }
+}
+@keyframes note-alert {
+  30% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--alert) 10%, transparent);
+  }
+}
+@keyframes note-call {
+  50% {
+    border-color: var(--alert);
+    background: color-mix(in oklab, var(--alert) 8%, transparent);
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--alert) 7%, transparent);
+  }
+}
+@keyframes note-nudge {
+  50% {
+    transform: translateX(4px);
+  }
+}
+html.is-paused .content-note,
+html.is-paused .note-more summary,
+html.is-paused .note-more summary::after {
+  animation-play-state: paused;
 }
 .if-skipped,
 html.is-skipped .if-read,
