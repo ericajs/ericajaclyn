@@ -9,6 +9,7 @@
 // styles/threshold.css, behaviour in the <script> at the bottom.
 import "@/styles/threshold.css"
 import Sign from "@/components/threshold/Sign.astro"
+import DriftScene from "@/components/threshold/DriftScene.astro"
 
 const title = "Threshold — the new book by Dr. Isadora Kali"
 const description =
@@ -799,13 +800,16 @@ const stars = Array.from({ length: 46 }, () => {
               need it.
             </p>
           </div>
-          <div class="beat" data-depth="1" id="wake-point">
-            <p>
-              In a moment I’ll count from one to five. With each number you’ll
-              come back up, bringing the task with you and leaving everything
-              else behind.
-            </p>
-          </div>
+        </div>
+
+        <DriftScene />
+
+        <div class="beat" data-depth="1" id="wake-point">
+          <p>
+            In a moment I’ll count from one to five. With each number you’ll
+            come back up, bringing the task with you and leaving everything else
+            behind.
+          </p>
         </div>
 
         <section
@@ -891,6 +895,32 @@ const stars = Array.from({ length: 46 }, () => {
     </footer>
 
     <div class="controls" role="group" aria-label="Reading controls">
+      <button
+        type="button"
+        data-action="drift-watch"
+        aria-pressed="false"
+        hidden>Just watch</button
+      >
+      <button type="button" data-action="drift-mode" data-mode="wake" hidden
+        >Shift: Wake</button
+      >
+      <button
+        type="button"
+        data-action="drift-continue"
+        aria-label="Continue"
+        hidden
+      >
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          ><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"></path></svg
+        >
+      </button>
       <button type="button" data-action="sound" aria-pressed="false"
         ><span class="sound-label">Sound</span></button
       >

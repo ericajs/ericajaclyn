@@ -1,0 +1,122 @@
+---
+// Drift: a cottonwood seed adrift past the door, between "Your task" and
+// the count-up. A faithful port of the approved sketch (v0.5.5); the game
+// lives in drift.ts and drift-gl.ts and only loads when the reader comes
+// within a viewport of it, so readers who skip Chapter One never fetch it.
+// The page script treats this like any other scene: it sets --p and keeps
+// depth at 1 here, so the soundscape level doesn't change.
+---
+
+<section
+  class="scene scene-drift"
+  data-depth-from="1"
+  data-depth-to="1"
+  style="--n:1"
+  aria-label="Drift"
+>
+  <div class="stage">
+    <canvas class="drift-sky" aria-hidden="true"></canvas>
+    <canvas
+      class="drift-detail"
+      tabindex="0"
+      aria-label="A drifting cottonwood seed. Move the pointer, drag one finger, or hold arrow keys. Slow, steady movement draws the seed near; sudden movement pushes it away; stillness lets the world shift."
+    ></canvas>
+  </div>
+</section>
+
+<style>
+  /* Full bleed: the chapter pads its sides, the game shouldn't */
+  .scene-drift {
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  /* Above the page's vignette (z-index 5), so the game's own light is never
+     darkened or banded by it. The canvases are transparent until the stage
+     fully covers the viewport, so above or below, the page looks exactly as
+     it does without the game. 100lvh keeps the stage covering the viewport
+     when a phone's browser bar collapses. */
+  .scene-drift .stage {
+    z-index: 6;
+    display: block;
+    height: 100vh;
+    height: 100lvh;
+    padding: 0;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: var(--drift-vis, 0);
+    pointer-events: none;
+  }
+  .drift-detail {
+    touch-action: none;
+    cursor: none;
+  }
+  /* Input only while the game fully shows: before that, one finger still
+     scrolls the page */
+  .scene-drift:global(.is-live) .drift-detail {
+    pointer-events: auto;
+  }
+  /* A focus frame for keyboard users only, never after a touch or click */
+  .drift-detail:focus {
+    outline: none;
+  }
+  .drift-detail:global(.kb):focus {
+    outline: 1px solid rgba(227, 221, 243, 0.3);
+    outline-offset: -6px;
+  }
+  :global(html:not(.js)) .scene-drift {
+    display: none;
+  }
+
+  /* Drift buttons in the page's control row: they surface and leave softly,
+     and sit at the row's start so Sound, Pause and Wake up don't move */
+  :global(.controls [data-action^="drift-"]) {
+    opacity: 1;
+    transition:
+      opacity 1.2s ease,
+      display 1.2s allow-discrete;
+  }
+  :global(.controls [data-action^="drift-"][hidden]) {
+    opacity: 0;
+  }
+  @starting-style {
+    :global(.controls [data-action^="drift-"]) {
+      opacity: 0;
+    }
+  }
+  :global(.controls [data-action="drift-continue"]) {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    padding: 0;
+  }
+  :global(.controls [data-action="drift-continue"][hidden]) {
+    display: none;
+  }
+  :global(.controls [data-action="drift-continue"] svg) {
+    width: 16px;
+    height: 16px;
+  }
+</style>
+
+<script>
+  const scene = document.querySelector<HTMLElement>(".scene-drift")
+  if (scene) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return
+        io.disconnect()
+        import("./drift")
+          .then((m) => m.mount(scene))
+          .catch((err) => console.warn("Drift could not start:", err))
+      },
+      // About one viewport ahead. Kept here, not in drift-config, so the
+      // config stays out of the page's first download too.
+      { rootMargin: "100% 0px" }
+    )
+    io.observe(scene)
+  }
+</script>
