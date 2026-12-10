@@ -420,4 +420,6 @@ export const PAGE = {
   buttonsOff: 0.15,
   /** px of average two-finger travel that reads as a swipe */
   swipe: 36,
+  /** Seconds the touch hint stays after the reader's first touch */
+  hintSecs: 6,
 }

@@ -21,6 +21,10 @@
       tabindex="0"
       aria-label="A drifting cottonwood seed. Move the pointer, drag one finger, or hold arrow keys. Slow, steady movement draws the seed near; sudden movement pushes it away; stillness lets the world shift."
     ></canvas>
+    <p class="drift-hint">
+      One finger moves the seed. To move on, swipe up with two fingers or tap
+      the arrow below.
+    </p>
   </div>
 </section>
 
@@ -66,6 +70,26 @@
   .drift-detail:global(.kb):focus {
     outline: 1px solid rgba(227, 221, 243, 0.3);
     outline-offset: -6px;
+  }
+  /* Touch readers: one finger plays, so say how to move on. It surfaces
+     with the game and fades a few seconds after the first touch. */
+  .drift-hint {
+    position: absolute;
+    inset-inline: 0;
+    top: max(20px, env(safe-area-inset-top));
+    margin: 0 auto;
+    max-width: 30ch;
+    padding-inline: 16px;
+    color: var(--night-muted);
+    font: 400 0.9375rem/1.45 var(--sans);
+    text-align: center;
+    text-wrap: balance;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+  .scene-drift:global(.is-live.is-hint) .drift-hint {
+    opacity: 1;
   }
   :global(html:not(.js)) .scene-drift {
     display: none;

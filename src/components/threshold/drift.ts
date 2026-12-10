@@ -1341,6 +1341,29 @@ export function mount(scene: HTMLElement) {
   let last = 0
   let drawing = false
 
+  // Touch readers can't scroll with one finger here, so a hint says how to
+  // move on: it surfaces each time the game does, and fades a few seconds
+  // after the reader first touches it.
+  const coarse = matchMedia("(pointer: coarse)")
+  let hintTimer = 0
+  const showHint = (on: boolean) => {
+    clearTimeout(hintTimer)
+    hintTimer = 0
+    scene.classList.toggle("is-hint", on && coarse.matches)
+  }
+  detail.addEventListener("pointerdown", (e) => {
+    if (
+      e.pointerType !== "touch" ||
+      hintTimer ||
+      !scene.classList.contains("is-hint")
+    )
+      return
+    hintTimer = window.setTimeout(
+      () => scene.classList.remove("is-hint"),
+      PAGE.hintSecs * 1000
+    )
+  })
+
   // Where the scene's pinned run is: 0 as the stage pins, 1 as it lets go
   const progress = () => {
     const r = scene.getBoundingClientRect()
@@ -1390,6 +1413,7 @@ export function mount(scene: HTMLElement) {
       live = nowLive
       scene.classList.toggle("is-live", live)
       drift.setEnabled(live)
+      showHint(live)
     }
     const nowShowing = showing ? vis > PAGE.buttonsOff : vis > PAGE.buttonsOn
     if (nowShowing !== showing) {
