@@ -1474,16 +1474,7 @@ export function mount(scene: HTMLElement) {
     )
     if (!btn) return
     const action = btn.dataset.action
-    if (action === "drift-watch") {
-      const on = btn.getAttribute("aria-pressed") !== "true"
-      btn.setAttribute("aria-pressed", String(on))
-      drift.setWatch(on)
-    } else if (action === "drift-mode") {
-      const wind = btn.dataset.mode !== "wind"
-      btn.dataset.mode = wind ? "wind" : "wake"
-      btn.textContent = "Shift: " + (wind ? "Wind turns" : "Wake")
-      drift.setMode(wind ? "wind" : "wake")
-    } else if (action === "drift-continue") {
+    if (action === "drift-continue") {
       leave(toCountUp)
     }
   })
