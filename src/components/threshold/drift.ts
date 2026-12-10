@@ -1340,29 +1340,31 @@ export function mount(scene: HTMLElement) {
   let raf = 0
   let last = 0
   let drawing = false
+  // On each entry the screen first holds on night with only the hint line,
+  // then the game surfaces.
+  let released = false
+  let holdFrom = 0
+  let hintWanted = false
 
-  // Touch readers can't scroll with one finger here, so a hint says how to
-  // move on: it surfaces each time the game does, and fades a few seconds
-  // after the reader first touches it.
-  const coarse = matchMedia("(pointer: coarse)")
+  // A hint says how to play and how to move on (one finger can't scroll
+  // here): it surfaces each time the stage settles, alone at first, and
+  // fades a few seconds after the reader first touches or points at the game.
   let hintTimer = 0
   const showHint = (on: boolean) => {
     clearTimeout(hintTimer)
     hintTimer = 0
-    scene.classList.toggle("is-hint", on && coarse.matches)
+    scene.classList.toggle("is-hint", on)
   }
-  detail.addEventListener("pointerdown", (e) => {
-    if (
-      e.pointerType !== "touch" ||
-      hintTimer ||
-      !scene.classList.contains("is-hint")
-    )
-      return
+  const dismissHint = () => {
+    if (hintTimer || !scene.classList.contains("is-hint")) return
     hintTimer = window.setTimeout(
       () => scene.classList.remove("is-hint"),
       PAGE.hintSecs * 1000
     )
-  })
+  }
+  detail.addEventListener("pointerdown", dismissHint)
+  detail.addEventListener("pointermove", dismissHint)
+  detail.addEventListener("keydown", dismissHint)
 
   // Where the scene's pinned run is: 0 as the stage pins, 1 as it lets go
   const progress = () => {
@@ -1392,6 +1394,19 @@ export function mount(scene: HTMLElement) {
     // The hard limit: 0 whenever the stage isn't fully covering the viewport
     const p = progress()
     const cap = smooth01(p / PAGE.edge) * smooth01((1 - p) / PAGE.edge)
+    if (cap === 0) {
+      released = false // a fresh entry holds again
+      holdFrom = 0
+    } else if (!released && cap >= 1 && !leaving) {
+      holdFrom ||= ms
+      if (ms - holdFrom >= PAGE.hintHold * 1000) released = true
+    }
+    const wantHint = cap >= 1 && !leaving
+    if (wantHint !== hintWanted) {
+      hintWanted = wantHint
+      showHint(wantHint)
+    }
+    const open = released ? cap : 0
     if (leaving) {
       vis = ease(vis, 0, PAGE.tauOut, dt)
       if (leaving.phase === "fade" && vis <= PAGE.gone) {
@@ -1403,17 +1418,16 @@ export function mount(scene: HTMLElement) {
         (cap === 0 || ms - leaving.since > PAGE.glideHold * 1000)
       )
         leaving = null
-    } else if (cap > vis) vis = ease(vis, cap, PAGE.tauIn, dt)
-    vis = Math.min(vis, cap)
+    } else if (open > vis) vis = ease(vis, open, PAGE.tauIn, dt)
+    vis = Math.min(vis, open)
     if (vis < 0.001) vis = 0
     scene.style.setProperty("--drift-vis", vis.toFixed(4))
 
-    const nowLive = cap >= 1 && !leaving
+    const nowLive = cap >= 1 && !leaving && released
     if (nowLive !== live) {
       live = nowLive
       scene.classList.toggle("is-live", live)
       drift.setEnabled(live)
-      showHint(live)
     }
     const nowShowing = showing ? vis > PAGE.buttonsOff : vis > PAGE.buttonsOn
     if (nowShowing !== showing) {
