@@ -1225,7 +1225,6 @@ const stars = Array.from({ length: 46 }, () => {
     const daylight = welcome.getBoundingClientRect().top < innerHeight * 0.6
     root.classList.toggle("is-under", depth > 0.1 && !daylight)
     root.classList.toggle("is-awake", daylight)
-    sound.setDepth(depth)
 
     let focus = false
     for (const s of scenes) {
@@ -1412,7 +1411,12 @@ const stars = Array.from({ length: 46 }, () => {
   function tick(now: number) {
     const dt = Math.min(100, now - lastNow)
     lastNow = now
-    if (depth > 0.05 && !paused) {
+    // Sound follows depth, except inside Afterimage (over Welcome back),
+    // where it plays the full soundscape, breathing, as deep in the chapter
+    const afterimage = root.classList.contains("is-afterimage")
+    const soundDepth = afterimage ? 1 : depth
+    if (soundDepth !== sound.depth) sound.setDepth(soundDepth)
+    if ((depth > 0.05 || afterimage) && !paused) {
       breathT += dt
       const phase = (breathT % BREATH_MS) / BREATH_MS
       const b = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase)
