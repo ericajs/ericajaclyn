@@ -1,0 +1,436 @@
+---
+// Afterimage: one cottonwood seed adrift past the door, a faithful port of
+// the approved sketch (v0.5.5), found at the very end of the page.
+//
+// On Welcome back, readers find the door in the sign still faintly lit
+// ("You can leave the door open behind you. It will be there when you need
+// it."); after a few quiet seconds a seed drifts out of it and one line
+// appears: "The door is still open." Readers who skipped never went through
+// the door, so it stays dark: a seed has slipped out under it anyway.
+// The door, the seed or the line opens Afterimage as a full-screen layer.
+// The seed's world (afterimage.ts, afterimage-gl.ts) loads only once the
+// reader has rested on Welcome back, or opens it.
+
+// A small, fixed tuft for the cue: hairs radiating from a gold heart
+const hairs = Array.from({ length: 30 }, (_, i) => {
+  const a = (i / 30) * Math.PI * 2 + Math.sin(i * 12.9898) * 0.25
+  const l = 7 + ((((Math.sin(i * 78.233) * 43758.5453) % 1) + 1) % 1) * 5
+  const bend = Math.sin(i * 3.7) * 0.35
+  const ex = Math.cos(a) * l
+  const ey = Math.sin(a) * l
+  const mx = Math.cos(a + bend) * l * 0.5
+  const my = Math.sin(a + bend) * l * 0.5
+  return `M0 0Q${mx.toFixed(2)} ${my.toFixed(2)} ${ex.toFixed(2)} ${ey.toFixed(2)}`
+}).join("")
+---
+
+<span class="afterimage-seed" aria-hidden="true">
+  <svg viewBox="-14 -14 28 28">
+    <circle class="seed-light" r="9"></circle>
+    <path class="seed-hairs" d={hairs}></path>
+    <circle class="seed-heart" r="1.6"></circle>
+  </svg>
+</span>
+<p class="afterimage-cue-line">
+  <button type="button" class="afterimage-cue" aria-haspopup="dialog"
+    ><span class="if-read">The door is still open.</span><span
+      class="if-skipped">Something slipped under the door.</span
+    ></button
+  >
+</p>
+
+<div
+  class="afterimage"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Afterimage"
+  hidden
+>
+  <div class="afterimage-night"></div>
+  <canvas class="afterimage-sky" aria-hidden="true"></canvas>
+  <canvas
+    class="afterimage-detail"
+    tabindex="0"
+    aria-label="A drifting cottonwood seed. Move the pointer, drag one finger, or hold arrow keys. Slow, steady movement draws the seed near; sudden movement pushes it away; stillness lets the world shift."
+  ></canvas>
+  <p class="afterimage-hint">
+    <span class="hint-touch"
+      >One finger moves the seed. To return, swipe with two fingers or tap the
+      arrow below.</span
+    ><span class="hint-pointer"
+      >The pointer moves the seed. To return, press Esc or click the arrow
+      below.</span
+    >
+  </p>
+  <div class="afterimage-controls">
+    <button type="button" data-afterimage="pause" aria-pressed="false"
+      >Pause motion</button
+    >
+    <button type="button" data-afterimage="return" aria-label="Return">
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"></path></svg
+      >
+    </button>
+  </div>
+</div>
+
+<style>
+  /* ── The cue on Welcome back ── */
+  :global(.welcome) {
+    position: relative;
+  }
+  /* Readers: the door stays faintly lit, a little warmer than the page */
+  :global(.welcome-sign .sign-glow) {
+    transition:
+      opacity 2.4s ease,
+      fill 2.4s ease;
+  }
+  :global(html:not(.is-skipped) .welcome.is-door-lit .welcome-sign .sign-glow) {
+    fill: var(--gold);
+    opacity: 0.38;
+    filter: drop-shadow(0 0 5px rgb(217 180 106 / 0.6));
+  }
+  :global(.welcome.is-cued .welcome-sign) {
+    cursor: pointer;
+  }
+
+  .afterimage-seed {
+    position: absolute;
+    left: var(--seed-x, 50%);
+    top: var(--seed-y, 0);
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    opacity: 0;
+    cursor: pointer;
+    pointer-events: none;
+  }
+  :global(.welcome.is-cued) .afterimage-seed {
+    pointer-events: auto;
+  }
+  .afterimage-seed svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .seed-light {
+    fill: rgb(217 180 106 / 0.16);
+    filter: blur(3px);
+  }
+  .seed-hairs {
+    fill: none;
+    stroke: #8d86a3;
+    stroke-width: 0.45;
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+  .seed-heart {
+    fill: #b08a4a;
+  }
+  /* Once it has arrived, it breathes in place */
+  .afterimage-seed.is-resting svg {
+    animation: seed-rest 11s ease-in-out infinite;
+  }
+  @keyframes seed-rest {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate(2px, -4px) rotate(9deg);
+    }
+  }
+  :global(html.is-paused) .afterimage-seed svg {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .afterimage-seed.is-resting svg {
+      animation: none;
+    }
+  }
+
+  .afterimage-cue-line {
+    margin-top: 32px;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 2.4s ease,
+      visibility 0s 2.4s;
+  }
+  :global(.welcome.is-cued) .afterimage-cue-line {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 2.4s ease;
+  }
+  .afterimage-cue {
+    padding: 6px 4px;
+    border: 0;
+    background: none;
+    color: var(--fg-muted);
+    font: italic 400 1.1875rem/1.4 var(--serif);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 0.6s ease;
+  }
+  .afterimage-cue:hover,
+  .afterimage-cue:focus-visible {
+    text-decoration-color: currentColor;
+  }
+
+  /* ── The layer ── */
+  :global(html.is-afterimage) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  .afterimage {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overscroll-behavior: none;
+  }
+  .afterimage[hidden] {
+    display: none;
+  }
+  .afterimage-night {
+    position: absolute;
+    inset: 0;
+    background: var(--night);
+    opacity: var(--rise, 0);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: var(--afterimage-vis, 0);
+  }
+  .afterimage-sky {
+    pointer-events: none;
+  }
+  .afterimage-detail {
+    touch-action: none;
+    cursor: none;
+  }
+  /* A focus frame for keyboard users only, never after a touch or click */
+  .afterimage-detail:focus {
+    outline: none;
+  }
+  .afterimage-detail:global(.kb):focus {
+    outline: 1px solid rgba(227, 221, 243, 0.3);
+    outline-offset: -6px;
+  }
+
+  /* How to play and return: it holds alone on the night for a moment, the
+     seed surfaces beneath it, and it fades a few seconds after the reader
+     first touches or points at it */
+  .afterimage-hint {
+    position: absolute;
+    inset-inline: 0;
+    top: max(20px, env(safe-area-inset-top));
+    margin: 0 auto;
+    max-width: 30ch;
+    padding-inline: 16px;
+    color: var(--night-muted);
+    font: 400 0.9375rem/1.45 var(--sans);
+    text-align: center;
+    text-wrap: balance;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+  .afterimage:global(.is-hint) .afterimage-hint {
+    opacity: 1;
+  }
+  .hint-pointer {
+    display: none;
+  }
+  @media (pointer: fine) {
+    .hint-touch {
+      display: none;
+    }
+    .hint-pointer {
+      display: inline;
+    }
+  }
+
+  /* Pause and return, in the page's pill style */
+  .afterimage-controls {
+    position: absolute;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 6px;
+    opacity: min(1, calc(var(--rise, 0) * 1.4));
+  }
+  .afterimage-controls button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid rgb(167 159 194 / 0.45);
+    border-radius: 999px;
+    background: rgb(7 6 13 / 0.6);
+    color: var(--night-muted);
+    font: 400 0.8125rem/1 var(--sans);
+    cursor: pointer;
+  }
+  .afterimage-controls button:hover,
+  .afterimage-controls button:focus-visible,
+  .afterimage-controls button[aria-pressed="true"] {
+    color: var(--night-ink);
+    border-color: var(--night-ink);
+  }
+  .afterimage-controls [data-afterimage="return"] {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    padding: 0;
+  }
+  .afterimage-controls svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  :global(html:not(.js)) .afterimage-seed,
+  :global(html:not(.js)) .afterimage-cue-line {
+    display: none;
+  }
+</style>
+
+<script>
+  import { CUE } from "./afterimage-config"
+
+  const root = document.documentElement
+  const welcome = document.getElementById("welcome")
+  const seed = welcome?.querySelector<HTMLElement>(".afterimage-seed")
+  const cue = welcome?.querySelector<HTMLButtonElement>(".afterimage-cue")
+  const layer = welcome?.querySelector<HTMLElement>(".afterimage")
+  const sign = welcome?.querySelector<SVGSVGElement>(".welcome-sign")
+
+  if (welcome && seed && cue && layer && sign)
+    setUp(welcome, seed, cue, layer, sign)
+
+  function setUp(
+    welcome: HTMLElement,
+    seed: HTMLElement,
+    cue: HTMLButtonElement,
+    layer: HTMLElement,
+    sign: SVGSVGElement
+  ) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)")
+    type Api = { open(): void }
+    let loading: Promise<Api> | null = null
+    const load = () =>
+      (loading ??= import("./afterimage").then((m) => m.mount(layer, cue)))
+    const open = () =>
+      load()
+        .then((a) => a.open())
+        .catch((err) => console.warn("Afterimage could not open:", err))
+
+    // Where the door is, in the section's coordinates (Sign's viewBox is
+    // 100 × 120: the doorway's middle sits at y 70, the sill at y 108)
+    const door = () => {
+      const r = sign.getBoundingClientRect()
+      const w = welcome.getBoundingClientRect()
+      return {
+        x: r.left - w.left + r.width / 2,
+        y: r.top - w.top + (r.height * 70) / 120,
+        sill: r.top - w.top + (r.height * 108) / 120,
+        w: r.width,
+      }
+    }
+    let skipper = false
+    // Readers: the seed comes to rest out beside the door.
+    // Skippers: it rests just under the sill, as if it slipped out beneath.
+    const rest = () => {
+      const d = door()
+      return skipper
+        ? { x: d.x + d.w * 0.6, y: d.sill + 16 }
+        : { x: d.x + d.w * 1.9, y: d.y + d.w * 0.7 }
+    }
+    const place = () => {
+      const p = rest()
+      seed.style.setProperty("--seed-x", `${p.x}px`)
+      seed.style.setProperty("--seed-y", `${p.y}px`)
+    }
+
+    let cued = false
+    function begin() {
+      if (cued) return
+      cued = true
+      skipper = root.classList.contains("is-skipped")
+      load() // fetch the seed's world while the reader rests
+      place()
+      const still = reduce.matches || root.classList.contains("is-paused")
+      let anim: Animation
+      if (skipper || still) {
+        anim = seed.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 3000,
+          easing: "ease",
+          fill: "forwards",
+        })
+      } else {
+        // Out of the doorway, a slow drift with a little sway, to rest
+        const d = door()
+        const p = rest()
+        const dx = d.x - p.x
+        const dy = d.y - p.y
+        const at = (k: number, sway: number) =>
+          `translate(${(dx * (1 - k)).toFixed(1)}px, ${(dy * (1 - k) + sway).toFixed(1)}px)`
+        anim = seed.animate(
+          [
+            { opacity: 0, transform: `${at(0, 0)} scale(0.4)` },
+            {
+              opacity: 0.9,
+              transform: `${at(0.2, -6)} scale(0.75)`,
+              offset: 0.18,
+            },
+            {
+              opacity: 1,
+              transform: `${at(0.55, 5)} scale(0.95)`,
+              offset: 0.55,
+            },
+            { opacity: 1, transform: `${at(0.85, -3)} scale(1)`, offset: 0.82 },
+            { opacity: 1, transform: `${at(1, 0)} scale(1)` },
+          ],
+          {
+            duration: CUE.driftSecs * 1000,
+            easing: "ease-in-out",
+            fill: "forwards",
+          }
+        )
+      }
+      anim.finished.then(() => seed.classList.add("is-resting")).catch(() => {})
+      setTimeout(() => welcome.classList.add("is-cued"), CUE.lineDelay * 1000)
+    }
+
+    // Light the door on arrival, and start the cue once the reader rests
+    let restTimer = 0
+    new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          welcome.classList.add("is-door-lit")
+          if (!cued && !restTimer)
+            restTimer = window.setTimeout(begin, CUE.restSecs * 1000)
+        } else if (!cued) {
+          clearTimeout(restTimer)
+          restTimer = 0
+        }
+      },
+      { threshold: 0.5 }
+    ).observe(welcome)
+    new ResizeObserver(() => cued && place()).observe(welcome)
+
+    cue.addEventListener("click", open)
+    seed.addEventListener("click", open)
+    sign.addEventListener("click", () => cued && open())
+  }
+</script>

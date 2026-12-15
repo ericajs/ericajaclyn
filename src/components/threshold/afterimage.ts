@@ -1,16 +1,15 @@
 /* ─────────────────────────────────────────────────────────────
-   Drift: one cottonwood seed adrift past the door.
+   Afterimage: one cottonwood seed adrift past the door.
 
    A faithful port of the approved sketch (v0.5.5). Sudden movement
    pushes the seed away, steady movement draws it in, and it is never
    caught. Stillness lets the air shift: in Wake it follows the route you
    just moved; in Wind turns all of it swings by how much you had been
-   curving. Nothing here is retuned; every value is in drift-config.ts.
+   curving. Nothing here is retuned; every value is in afterimage-config.ts.
 
-   createDrift() is the game itself (input, simulation, 2D detail layer,
-   one frame at a time). mount() fits it into the /threshold page: it
-   runs frames only while the scene is on screen, hands over to the page
-   without an edge, and wires the drift buttons and two-finger swipes.
+   createDrift() is the seed's world itself (input, simulation, 2D detail
+   layer, one frame at a time), unchanged from the sketch. mount() opens
+   it as a full-screen layer over Welcome back and lets the reader return.
    ───────────────────────────────────────────────────────────── */
 
 import {
@@ -24,7 +23,7 @@ import {
   KEYS,
   MOTES,
   ONSET,
-  PAGE,
+  OVERLAY,
   PRESENCE,
   RIBBON,
   RINGS,
@@ -42,13 +41,13 @@ import {
   WEIGHTS,
   WIND,
   type RGB,
-} from "./drift-config"
+} from "./afterimage-config"
 import {
   createLight,
   type Dims,
   type Light,
   type RibbonPoint,
-} from "./drift-gl"
+} from "./afterimage-gl"
 
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const ss = (a: number, b: number, v: number) => {
@@ -285,7 +284,7 @@ export function createDrift(
     let dy = 0
     for (const tp of touches.values()) dy += tp.y - tp.y0
     dy /= touches.size
-    if (Math.abs(dy) < PAGE.swipe) return
+    if (Math.abs(dy) < OVERLAY.swipe) return
     swiped = true
     api.onSwipe?.(dy < 0 ? -1 : 1)
   }
@@ -1303,181 +1302,170 @@ export function createDrift(
   return api
 }
 
-/* ── The page ─────────────────────────────────────────────────────── */
+/* ── The layer over Welcome back ─────────────────────────────────── */
 
-const smooth01 = (v: number) => ss(0, 1, v)
+export type Afterimage = { open(): void }
 
 /**
- * Fits the game into its scene on /threshold. The canvases sit above the
- * page's vignette but are only visible while the sticky stage fully covers
- * the viewport, so the page and the game never meet at an edge: as the
- * stage pins, the game surfaces over the page's own night; before it
- * unpins, it has dissolved back into it.
+ * Afterimage opens over Welcome back: the night rises over the page, the
+ * hint holds alone on it for a moment, then the seed surfaces. Returning
+ * dissolves the seed, lets the night fall, and gives focus back to `cue`.
+ * Frames run only while the layer is open.
  */
-export function mount(scene: HTMLElement) {
+export function mount(layer: HTMLElement, cue: HTMLElement): Afterimage {
   const root = document.documentElement
-  const stage = scene.querySelector<HTMLElement>(".stage")!
-  const sky = scene.querySelector<HTMLCanvasElement>(".drift-sky")!
-  const detail = scene.querySelector<HTMLCanvasElement>(".drift-detail")!
-  const buttons = [
-    ...document.querySelectorAll<HTMLButtonElement>(
-      '.controls [data-action^="drift-"]'
-    ),
-  ]
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)")
-  const drift = createDrift(stage, sky, detail)
+  const sky = layer.querySelector<HTMLCanvasElement>(".afterimage-sky")!
+  const detail = layer.querySelector<HTMLCanvasElement>(".afterimage-detail")!
+  const pauseBtn = layer.querySelector<HTMLButtonElement>(
+    '[data-afterimage="pause"]'
+  )!
+  const returnBtn = layer.querySelector<HTMLButtonElement>(
+    '[data-afterimage="return"]'
+  )!
+  let drift: Drift | null = null
 
-  let vis = 0 // how much of the game shows, 0–1
-  // Leaving: "fade" lets the game dissolve, "glide" scrolls away while it stays down
-  let leaving: {
-    phase: "fade" | "glide"
-    to: () => number
-    since: number
-  } | null = null
-  let live = false
-  let showing = false
-  let near = false
+  let phase: "closed" | "rising" | "holding" | "live" | "leaving" | "falling" =
+    "closed"
+  let nightT = 0 // progress of the night's rise, 0–1
+  let night = 0 // the layer's own night, eased from nightT
+  let vis = 0 // the seed's world, 0–1
+  let holdFrom = 0
   let raf = 0
   let last = 0
   let drawing = false
-  // On each entry the screen first holds on night with only the hint line,
-  // then the game surfaces.
-  let released = false
-  let holdFrom = 0
-  let hintWanted = false
 
-  // A hint says how to play and how to move on (one finger can't scroll
-  // here): it surfaces each time the stage settles, alone at first, and
-  // fades a few seconds after the reader first touches or points at the game.
+  // The hint fades a few seconds after the reader first touches or points
   let hintTimer = 0
   const showHint = (on: boolean) => {
     clearTimeout(hintTimer)
     hintTimer = 0
-    scene.classList.toggle("is-hint", on)
+    layer.classList.toggle("is-hint", on)
   }
   const dismissHint = () => {
-    if (hintTimer || !scene.classList.contains("is-hint")) return
+    if (phase !== "live" || hintTimer || !layer.classList.contains("is-hint"))
+      return
     hintTimer = window.setTimeout(
-      () => scene.classList.remove("is-hint"),
-      PAGE.hintSecs * 1000
+      () => layer.classList.remove("is-hint"),
+      OVERLAY.hintSecs * 1000
     )
   }
   detail.addEventListener("pointerdown", dismissHint)
   detail.addEventListener("pointermove", dismissHint)
   detail.addEventListener("keydown", dismissHint)
 
-  // Where the scene's pinned run is: 0 as the stage pins, 1 as it lets go
-  const progress = () => {
-    const r = scene.getBoundingClientRect()
-    const run = r.height - stage.offsetHeight
-    return run > 0 ? Math.min(1, Math.max(0, -r.top / run)) : 0
-  }
-
+  // Pause motion: the page's own control, mirrored here (its row is hidden
+  // in daylight), so the page's state and labels stay the single source
+  const pagePause = document.querySelector<HTMLButtonElement>(
+    '.controls [data-action="pause"]'
+  )
   const paused = () => root.classList.contains("is-paused")
-  drift.setPaused(paused())
-  new MutationObserver(() => drift.setPaused(paused())).observe(root, {
+  const syncPause = () => {
+    const on = paused()
+    drift?.setPaused(on)
+    pauseBtn.setAttribute("aria-pressed", String(on))
+    pauseBtn.textContent = on ? "Resume motion" : "Pause motion"
+  }
+  new MutationObserver(syncPause).observe(root, {
     attributes: true,
     attributeFilter: ["class"],
   })
-
-  const glide = (to: number) =>
-    window.scrollTo({
-      top: to,
-      behavior: reduceMotion.matches ? "instant" : "smooth",
-    })
+  pauseBtn.addEventListener("click", () => {
+    if (pagePause) pagePause.click()
+    else root.classList.toggle("is-paused")
+  })
 
   function tick(ms: number) {
     raf = 0
     const dt = last ? Math.min(0.1, (ms - last) / 1000) : 0
     last = ms
 
-    // The hard limit: 0 whenever the stage isn't fully covering the viewport
-    const p = progress()
-    const cap = smooth01(p / PAGE.edge) * smooth01((1 - p) / PAGE.edge)
-    if (cap === 0) {
-      released = false // a fresh entry holds again
-      holdFrom = 0
-    } else if (!released && cap >= 1 && !leaving) {
-      holdFrom ||= ms
-      if (ms - holdFrom >= PAGE.hintHold * 1000) released = true
+    if (phase === "rising") {
+      nightT = Math.min(1, nightT + dt / OVERLAY.nightSecs)
+      if (nightT >= 1) {
+        phase = "holding"
+        holdFrom = ms
+        showHint(true)
+      }
+    } else if (phase === "holding") {
+      if (ms - holdFrom >= OVERLAY.hintHold * 1000) {
+        phase = "live"
+        drift!.setEnabled(true)
+      }
+    } else if (phase === "live") {
+      vis = ease(vis, 1, OVERLAY.tauIn, dt)
+    } else if (phase === "leaving") {
+      vis = ease(vis, 0, OVERLAY.tauOut, dt)
+      if (vis <= OVERLAY.gone) {
+        vis = 0
+        phase = "falling"
+      }
+    } else if (phase === "falling") {
+      nightT = Math.max(0, nightT - dt / OVERLAY.nightSecs)
+      if (nightT <= 0) {
+        close()
+        return
+      }
     }
-    const wantHint = cap >= 1 && !leaving
-    if (wantHint !== hintWanted) {
-      hintWanted = wantHint
-      showHint(wantHint)
-    }
-    const open = released ? cap : 0
-    if (leaving) {
-      vis = ease(vis, 0, PAGE.tauOut, dt)
-      if (leaving.phase === "fade" && vis <= PAGE.gone) {
-        leaving.phase = "glide"
-        leaving.since = ms
-        glide(leaving.to())
-      } else if (
-        leaving.phase === "glide" &&
-        (cap === 0 || ms - leaving.since > PAGE.glideHold * 1000)
-      )
-        leaving = null
-    } else if (open > vis) vis = ease(vis, open, PAGE.tauIn, dt)
-    vis = Math.min(vis, open)
-    if (vis < 0.001) vis = 0
-    scene.style.setProperty("--drift-vis", vis.toFixed(4))
+    if (vis > 0.999) vis = 1
+    night = ss(0, 1, nightT)
+    layer.style.setProperty("--rise", night.toFixed(4))
+    layer.style.setProperty("--afterimage-vis", vis.toFixed(4))
 
-    const nowLive = cap >= 1 && !leaving && released
-    if (nowLive !== live) {
-      live = nowLive
-      scene.classList.toggle("is-live", live)
-      drift.setEnabled(live)
-    }
-    const nowShowing = showing ? vis > PAGE.buttonsOff : vis > PAGE.buttonsOn
-    if (nowShowing !== showing) {
-      showing = nowShowing
-      root.classList.toggle("is-drift-game", showing)
-      for (const b of buttons) b.hidden = !showing
-    }
-
-    // Frames run only while the game shows
-    if (vis > 0) {
+    // Frames run only while the seed's world shows
+    if (vis > 0 && drift) {
       if (!drawing) drift.sync(ms)
       drift.frame(ms)
       drawing = true
     } else drawing = false
-
-    if (near || vis > 0 || leaving) raf = requestAnimationFrame(tick)
-    else last = 0
+    raf = requestAnimationFrame(tick)
   }
-  function kick() {
+
+  function open() {
+    if (phase !== "closed") return
+    layer.hidden = false
+    root.classList.add("is-afterimage")
+    if (!drift) {
+      drift = createDrift(layer, sky, detail)
+      drift.onSwipe = () => leave()
+    } else drift.resize()
+    syncPause()
+    phase = "rising"
+    last = 0
+    detail.focus({ preventScroll: true })
     if (!raf) raf = requestAnimationFrame(tick)
   }
-
-  new IntersectionObserver(([e]) => {
-    near = e.isIntersecting
-    if (near) kick()
-  }).observe(scene)
-  new ResizeObserver(() => drift.resize()).observe(stage)
-
-  // Continue and back: let the game dissolve, then glide
-  const docY = (el: Element) => el.getBoundingClientRect().top + scrollY
-  function leave(to: () => number) {
-    if (leaving) return
-    leaving = { phase: "fade", to, since: 0 }
-    kick()
+  function leave() {
+    if (phase === "closed" || phase === "leaving" || phase === "falling") return
+    drift?.setEnabled(false)
+    showHint(false)
+    phase = vis > 0 ? "leaving" : "falling"
   }
-  const toCountUp = () => docY(document.querySelector(".scene-rise")!)
-  const toTask = () => docY(document.querySelector(".task") ?? scene)
-  drift.onSwipe = (dir) => leave(dir < 0 ? toCountUp : toTask)
+  function close() {
+    phase = "closed"
+    layer.hidden = true
+    layer.style.setProperty("--rise", "0")
+    root.classList.remove("is-afterimage")
+    drawing = false
+    cue.focus({ preventScroll: true })
+  }
 
-  // The page's own click handler ignores these namespaced actions
-  document.addEventListener("click", (e) => {
-    const btn = (e.target as Element).closest<HTMLButtonElement>(
-      '[data-action^="drift-"]'
-    )
-    if (!btn) return
-    const action = btn.dataset.action
-    if (action === "drift-continue") {
-      leave(toCountUp)
+  new ResizeObserver(() => {
+    if (phase !== "closed") drift?.resize()
+  }).observe(layer)
+  returnBtn.addEventListener("click", leave)
+  addEventListener("keydown", (e) => {
+    if (phase === "closed") return
+    if (e.key === "Escape") {
+      e.preventDefault()
+      leave()
+    } else if (e.key === "Tab") {
+      // Keep focus inside the layer while it is open
+      const stops = [detail, pauseBtn, returnBtn]
+      const i = stops.indexOf(document.activeElement as HTMLButtonElement)
+      e.preventDefault()
+      stops[(i + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus()
     }
   })
 
-  kick()
+  return { open }
 }

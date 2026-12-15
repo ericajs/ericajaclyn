@@ -11,7 +11,7 @@
    Without WebGL the caller draws in 2D.
    ───────────────────────────────────────────────────────────── */
 
-import { GRAIN, RIBBON, SKY, type RGB } from "./drift-config"
+import { GRAIN, RIBBON, SKY, type RGB } from "./afterimage-config"
 
 /** Shared, mutable drawing size: CSS px and device pixel ratio */
 export type Dims = { W: number; H: number; DPR: number }

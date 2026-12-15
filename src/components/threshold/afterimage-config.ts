@@ -1,11 +1,11 @@
 /* ─────────────────────────────────────────────────────────────
-   Drift: every tuning value, copied from the approved sketch
+   Afterimage: every tuning value, copied from the approved sketch
    (threshold-drift-sketch v0.5.5). Do not retune these: Erica
    approved v0.5.5 exactly. Values marked ×U are scaled by the
    screen unit U at use, as in the sketch.
 
-   Only PAGE (at the end) is new: it sets how the game hands over
-   to the page around it, and touches nothing inside the game.
+   Only OVERLAY and CUE (at the end) are new: they set how Afterimage
+   is found and opened on Welcome back, and touch nothing inside it.
    ───────────────────────────────────────────────────────────── */
 
 export type RGB = readonly [number, number, number]
@@ -398,30 +398,33 @@ export const SKY = {
   fallbackCoolY: -0.15,
 }
 
-/* ── PAGE: new for the port, not from the sketch ────────────────
-   How the game meets the page. The game's canvases cover the page's
-   vignette only while its stage fully covers the viewport, so there
-   is never an edge between the two. */
-export const PAGE = {
-  /** Share of the scene's pinned run (--p) at each end over which the
-      game may be visible at all. It is 0 whenever the stage is not
-      fully on screen. */
-  edge: 0.2,
-  /** Seconds: the game surfaces gently even after a fast scroll */
-  tauIn: 0.9,
-  /** Seconds: Continue and the swipes let the game dissolve first */
+/* ── OVERLAY: new for the port, not from the sketch ─────────────
+   Afterimage opens as a full-screen layer over Welcome back: the night
+   rises, the hint holds alone for a moment, then the seed surfaces. */
+export const OVERLAY = {
+  /** Seconds for the night to rise over the page, and to fall (eased at
+      both ends, so it never snaps) */
+  nightSecs: 1.6,
+  /** Seconds the hint holds alone on the night before the seed surfaces */
+  hintHold: 3,
+  /** Seconds (time constant): the seed surfaces quickly */
+  tauIn: 0.2,
+  /** Seconds (time constant): on return, the seed dissolves before the night falls */
   tauOut: 0.35,
-  /** Visibility at which the game has dissolved and the glide starts */
+  /** Visibility at which the seed has dissolved */
   gone: 0.03,
-  /** Seconds before the game may surface again if a glide doesn't leave */
-  glideHold: 3,
-  /** Drift buttons show above this visibility and hide below the lower */
-  buttonsOn: 0.35,
-  buttonsOff: 0.15,
   /** px of average two-finger travel that reads as a swipe */
   swipe: 36,
-  /** Seconds the hint stays after the reader first touches or points at the game */
+  /** Seconds the hint stays after the reader first touches or points at it */
   hintSecs: 6,
-  /** Seconds the hint line holds alone on night before the game */
-  hintHold: 4,
+}
+
+/** The cue on Welcome back */
+export const CUE = {
+  /** Seconds resting on Welcome back before the seed appears */
+  restSecs: 3,
+  /** Seconds the seed takes to drift out of the door (readers) */
+  driftSecs: 9,
+  /** Seconds after the seed starts before the line fades in */
+  lineDelay: 2.5,
 }
