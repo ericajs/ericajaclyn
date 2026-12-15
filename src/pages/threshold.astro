@@ -962,14 +962,14 @@ const stars = Array.from({ length: 46 }, () => {
       let last = 0
       for (let i = 0; i < data.length; i++) {
         last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02 // brown-ish
-        data[i] = last * 2.2 // softened 2026-12-15 (was 3.5, about −4 dB)
+        data[i] = last * 1.0 // softened 2026-12-15 (was 3.5)
       }
       const noise = ctx.createBufferSource()
       noise.buffer = buf
       noise.loop = true
       const band = ctx.createBiquadFilter()
       band.type = "bandpass"
-      band.frequency.value = 420
+      band.frequency.value = 320 // darker, less hiss (was 420)
       band.Q.value = 0.6
       const air = ctx.createGain()
       air.gain.value = 0
@@ -1006,7 +1006,7 @@ const stars = Array.from({ length: 46 }, () => {
       this.air.gain.setTargetAtTime(
         0.15 + 0.85 * b * this.depth,
         this.ctx.currentTime,
-        0.5 // gentler swells (was 0.25)
+        1.0 // slow, gentle swells (was 0.25)
       )
     }
 
