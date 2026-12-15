@@ -62,7 +62,6 @@ body {
   background: var(--bg);
   color: var(--fg);
   font: 400 1.0625rem/1.6 var(--sans);
-  transition: color 1.2s ease;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -2018,7 +2017,6 @@ html:not(.js) .chapter-head {
 .count {
   font: 400 clamp(4.5rem, 3rem + 9vw, 9rem) / 1 var(--serif);
   color: var(--fg-muted);
-  transition: color 1.2s ease;
 }
 .scene-stairs .caps,
 .scene-rise .caps {
