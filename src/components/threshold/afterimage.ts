@@ -1442,6 +1442,9 @@ export function mount(layer: HTMLElement, cue: HTMLElement): Afterimage {
     if (phase === "closed" || phase === "leaving" || phase === "falling") return
     drift?.setEnabled(false)
     showHint(false)
+    // Leaving Afterimage turns the soundscape off (it eases out with the
+    // night), through the page's own toggle so every sound label follows
+    if (soundBtn.getAttribute("aria-pressed") === "true") soundBtn.click()
     phase = vis > 0 ? "leaving" : "falling"
   }
   function close() {
