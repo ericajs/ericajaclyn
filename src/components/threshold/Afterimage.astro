@@ -32,7 +32,7 @@ const hairs = Array.from({ length: 30 }, (_, i) => {
   </svg>
 </span>
 <p class="afterimage-cue-line">
-  <button type="button" class="btn btn-ghost afterimage-cue"
+  <button type="button" class="afterimage-cue"
     ><span class="if-read cue-accepted">The door is still open.</span><span
       class="if-read cue-declined">Something followed you back.</span
     ><span class="if-skipped">Something slipped under the door.</span></button
@@ -169,20 +169,31 @@ const hairs = Array.from({ length: 30 }, (_, i) => {
     visibility: visible;
     transition: opacity 2.4s ease;
   }
-  /* An outline button, like "Back to the top". No aria-haspopup: iOS
-     Safari treats an element carrying it as a hover menu, so the first tap
-     only hovers and a second tap is needed to open */
+  /* A text link, underlined like "Skip Chapter One", in the quiet italic
+     of the lines above. No aria-haspopup: iOS Safari treats an element
+     carrying it as a hover menu, so the first tap only hovers */
   .afterimage-cue {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--fg-muted);
+    font: italic 400 1.1875rem/1.4 var(--serif);
+    cursor: pointer;
     touch-action: manipulation;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    transition:
+      color 0.2s ease,
+      text-decoration-color 0.2s ease;
   }
-  @media (max-width: 640px) {
-    .afterimage-cue-line {
-      width: 100%;
-    }
-    .afterimage-cue {
-      width: 100%;
-      justify-content: center;
-    }
+  .afterimage-cue:hover {
+    color: var(--ink);
+    text-decoration-color: currentColor;
   }
   /* Readers who accepted the task left the door open behind them; readers
      who didn't were told "The door will wait", so theirs is a different line */
