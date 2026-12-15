@@ -962,7 +962,7 @@ const stars = Array.from({ length: 46 }, () => {
       let last = 0
       for (let i = 0; i < data.length; i++) {
         last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02 // brown-ish
-        data[i] = last * 3.5
+        data[i] = last * 2.2 // softened 2026-12-15 (was 3.5, about −4 dB)
       }
       const noise = ctx.createBufferSource()
       noise.buffer = buf
@@ -1006,7 +1006,7 @@ const stars = Array.from({ length: 46 }, () => {
       this.air.gain.setTargetAtTime(
         0.15 + 0.85 * b * this.depth,
         this.ctx.currentTime,
-        0.25
+        0.5 // gentler swells (was 0.25)
       )
     }
 
