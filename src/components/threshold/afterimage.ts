@@ -1319,6 +1319,10 @@ export function mount(layer: HTMLElement, cue: HTMLElement): Afterimage {
   const pauseBtn = layer.querySelector<HTMLButtonElement>(
     '[data-afterimage="pause"]'
   )!
+  // The page's own sound toggle handles this one too (by data-action)
+  const soundBtn = layer.querySelector<HTMLButtonElement>(
+    '[data-action="sound"]'
+  )!
   const returnBtn = layer.querySelector<HTMLButtonElement>(
     '[data-afterimage="return"]'
   )!
@@ -1460,7 +1464,7 @@ export function mount(layer: HTMLElement, cue: HTMLElement): Afterimage {
       leave()
     } else if (e.key === "Tab") {
       // Keep focus inside the layer while it is open
-      const stops = [detail, pauseBtn, returnBtn]
+      const stops = [detail, pauseBtn, soundBtn, returnBtn]
       const i = stops.indexOf(document.activeElement as HTMLButtonElement)
       e.preventDefault()
       stops[(i + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus()

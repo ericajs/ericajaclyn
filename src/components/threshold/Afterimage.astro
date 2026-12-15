@@ -56,17 +56,20 @@ const hairs = Array.from({ length: 30 }, (_, i) => {
   <p class="afterimage-hint">
     <span class="hint-touch"
       >One finger moves the seed. To return, swipe with two fingers or tap the
-      arrow below.</span
+      close button.</span
     ><span class="hint-pointer"
-      >The pointer moves the seed. To return, press Esc or click the arrow
-      below.</span
+      >The pointer moves the seed. To return, press Esc or click the close
+      button.</span
     >
   </p>
   <div class="afterimage-controls">
     <button type="button" data-afterimage="pause" aria-pressed="false"
       >Pause motion</button
     >
-    <button type="button" data-afterimage="return" aria-label="Return">
+    <button type="button" data-action="sound" aria-pressed="false"
+      ><span class="sound-label">Sound</span></button
+    >
+    <button type="button" data-afterimage="return" aria-label="Close">
       <svg
         viewBox="0 0 16 16"
         fill="none"
@@ -74,7 +77,7 @@ const hairs = Array.from({ length: 30 }, (_, i) => {
         stroke-width="1.5"
         stroke-linecap="round"
         stroke-linejoin="round"
-        aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"></path></svg
+        aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"></path></svg
       >
     </button>
   </div>
