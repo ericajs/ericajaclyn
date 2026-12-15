@@ -33,9 +33,9 @@ const hairs = Array.from({ length: 30 }, (_, i) => {
 </span>
 <p class="afterimage-cue-line">
   <button type="button" class="afterimage-cue" aria-haspopup="dialog"
-    ><span class="if-read">The door is still open.</span><span
-      class="if-skipped">Something slipped under the door.</span
-    ></button
+    ><span class="if-read cue-accepted">The door is still open.</span><span
+      class="if-read cue-declined">Something followed you back.</span
+    ><span class="if-skipped">Something slipped under the door.</span></button
   >
 </p>
 
@@ -180,6 +180,12 @@ const hairs = Array.from({ length: 30 }, (_, i) => {
     text-decoration-color: transparent;
     text-underline-offset: 0.25em;
     transition: text-decoration-color 0.6s ease;
+  }
+  /* Readers who accepted the task left the door open behind them; readers
+     who didn't were told "The door will wait", so theirs is a different line */
+  :global(.welcome:not(:has([data-status-done]:not([hidden])))) .cue-accepted,
+  :global(.welcome:has([data-status-done]:not([hidden]))) .cue-declined {
+    display: none;
   }
   .afterimage-cue:hover,
   .afterimage-cue:focus-visible {
