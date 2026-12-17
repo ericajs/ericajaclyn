@@ -9,6 +9,7 @@
 // styles/threshold.css, behaviour in the <script> at the bottom.
 import "@/styles/threshold.css"
 import Sign from "@/components/threshold/Sign.astro"
+import Afterimage from "@/components/threshold/Afterimage.astro"
 
 const title = "Threshold — the new book by Dr. Isadora Kali"
 const description =
@@ -873,6 +874,7 @@ const stars = Array.from({ length: 46 }, () => {
           >
           <a class="btn btn-ghost" href="#top">Back to the top</a>
         </div>
+        <Afterimage />
       </section>
     </main>
 
@@ -960,14 +962,14 @@ const stars = Array.from({ length: 46 }, () => {
       let last = 0
       for (let i = 0; i < data.length; i++) {
         last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02 // brown-ish
-        data[i] = last * 3.5
+        data[i] = last * 0.68 // softened 2026-12-15 (was 3.5)
       }
       const noise = ctx.createBufferSource()
       noise.buffer = buf
       noise.loop = true
       const band = ctx.createBiquadFilter()
       band.type = "bandpass"
-      band.frequency.value = 420
+      band.frequency.value = 260 // low and dark, distant water (was 420)
       band.Q.value = 0.6
       const air = ctx.createGain()
       air.gain.value = 0
@@ -1001,10 +1003,13 @@ const stars = Array.from({ length: 46 }, () => {
     setBreath(b: number, now: number) {
       if (!this.ctx || !this.air || now - this.lastAir < 120) return
       this.lastAir = now
+      // The swell rests near silence at the bottom of each breath before it
+      // rises again: below b = 0.12 it holds at the floor, then eases up
+      const s = clamp((b - 0.12) / 0.88)
       this.air.gain.setTargetAtTime(
-        0.15 + 0.85 * b * this.depth,
+        0.04 + 0.96 * s * s * (3 - 2 * s) * this.depth,
         this.ctx.currentTime,
-        0.25
+        1.0 // slow, gentle swells (was 0.25)
       )
     }
 
@@ -1220,7 +1225,6 @@ const stars = Array.from({ length: 46 }, () => {
     const daylight = welcome.getBoundingClientRect().top < innerHeight * 0.6
     root.classList.toggle("is-under", depth > 0.1 && !daylight)
     root.classList.toggle("is-awake", daylight)
-    sound.setDepth(depth)
 
     let focus = false
     for (const s of scenes) {
@@ -1407,7 +1411,12 @@ const stars = Array.from({ length: 46 }, () => {
   function tick(now: number) {
     const dt = Math.min(100, now - lastNow)
     lastNow = now
-    if (depth > 0.05 && !paused) {
+    // Sound follows depth, except inside Afterimage (over Welcome back),
+    // where it plays the full soundscape, breathing, as deep in the chapter
+    const afterimage = root.classList.contains("is-afterimage")
+    const soundDepth = afterimage ? 1 : depth
+    if (soundDepth !== sound.depth) sound.setDepth(soundDepth)
+    if ((depth > 0.05 || afterimage) && !paused) {
       breathT += dt
       const phase = (breathT % BREATH_MS) / BREATH_MS
       const b = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase)

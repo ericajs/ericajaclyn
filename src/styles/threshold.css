@@ -62,7 +62,6 @@ body {
   background: var(--bg);
   color: var(--fg);
   font: 400 1.0625rem/1.6 var(--sans);
-  transition: color 1.2s ease;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -1817,6 +1816,18 @@ html.is-skipped .if-skipped {
 .beat em {
   font-style: italic;
 }
+/* Each line keeps one colour for as long as it is on screen, so no words
+   ever change tone in front of the reader. Lines set before the page passes
+   mid-grey stay ink; every line after is light. The swap happens between
+   lines, as the page darkens behind them. */
+html.js .beat p {
+  color: var(--night-ink);
+}
+html.js .beat[data-depth="0.15"] p,
+html.js .beat[data-depth="0.3"] p,
+html.js .beat[data-depth="0.45"] p {
+  color: var(--ink);
+}
 
 /* ── Scenes: a sticky stage with captions stepped by scroll ── */
 .scene {
@@ -2018,7 +2029,6 @@ html:not(.js) .chapter-head {
 .count {
   font: 400 clamp(4.5rem, 3rem + 9vw, 9rem) / 1 var(--serif);
   color: var(--fg-muted);
-  transition: color 1.2s ease;
 }
 .scene-stairs .caps,
 .scene-rise .caps {
