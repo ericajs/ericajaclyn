@@ -1413,6 +1413,7 @@ export function mount(layer: HTMLElement, cue: HTMLElement): Afterimage {
     if (vis > 0.999) vis = 1
     night = ss(0, 1, nightT)
     layer.style.setProperty("--rise", night.toFixed(4))
+    root.style.setProperty("--afterimage-rise", night.toFixed(4))
     layer.style.setProperty("--afterimage-vis", vis.toFixed(4))
 
     // Frames run only while the seed's world shows
@@ -1451,6 +1452,7 @@ export function mount(layer: HTMLElement, cue: HTMLElement): Afterimage {
     phase = "closed"
     layer.hidden = true
     layer.style.setProperty("--rise", "0")
+    root.style.removeProperty("--afterimage-rise")
     root.classList.remove("is-afterimage")
     drawing = false
     cue.focus({ preventScroll: true })
