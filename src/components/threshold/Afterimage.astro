@@ -206,9 +206,17 @@ const hairs = Array.from({ length: 30 }, (_, i) => {
   }
 
   /* ── The layer ── */
+  /* The page stays still under the layer: its scrollbar's space is kept, and
+     that strip (outside any fixed element) takes the night's colour as it
+     rises, so no paper-coloured edge shows where a scrollbar takes space */
   :global(html.is-afterimage) {
     overflow: hidden;
     scrollbar-gutter: stable;
+    background: color-mix(
+      in oklab,
+      var(--night) calc(var(--afterimage-rise, 0) * 100%),
+      var(--bg)
+    );
   }
   .afterimage {
     position: fixed;
